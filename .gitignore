@@ -1,0 +1,18 @@
+# Build outputs
+**/bin/
+**/obj/
+*.user
+*.suo
+
+# Local runtime state & secrets
+config.json
+pet_config.json
+pet_control.json
+live_status.json
+state.json
+plugin/data/
+.vs/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

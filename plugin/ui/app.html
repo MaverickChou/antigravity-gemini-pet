@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gemini 娘 · 反重力内置桌宠控制台</title>
+<style>
+  :root {
+    --bg-main: var(--color-background-primary, #14151c);
+    --bg-card: var(--color-background-secondary, #1d1f2b);
+    --bg-chip: var(--color-background-tertiary, #26293a);
+    --text-main: var(--color-text-primary, #f1f0fa);
+    --text-sub: var(--color-text-secondary, #a8a4c2);
+    --border-soft: var(--color-border-primary, rgba(167, 150, 255, 0.22));
+    --accent: #8b6cf6;
+    --accent-soft: rgba(139, 108, 246, 0.18);
+    --font: var(--font-sans, "Microsoft YaHei UI", system-ui, -apple-system, sans-serif);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-family: var(--font);
+    overflow-x: hidden;
+  }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px 16px;
+    gap: 10px;
+    max-width: 520px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+  .star-badge { color: #a78bfa; font-size: 15px; }
+  .affinity-pill {
+    font-size: 11.5px;
+    color: var(--text-sub);
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+  .affinity-pill span { color: #c4b5fd; font-weight: 700; }
+
+  /* Stage */
+  .stage {
+    position: relative;
+    min-height: 230px;
+    border-radius: 16px;
+    background:
+      radial-gradient(circle at 50% 68%, rgba(139, 108, 246, 0.16), transparent 62%),
+      var(--bg-card);
+    border: 1px solid var(--border-soft);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 10px;
+  }
+
+  .bubble-wrap {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%) translateY(6px);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    max-width: 90%;
+  }
+  .bubble-wrap.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .bubble-box {
+    background: #f7f8fc;
+    color: #23222e;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.45;
+    padding: 8px 13px;
+    border-radius: 14px;
+    border: 1px solid #e6e4f2;
+    box-shadow: 0 6px 16px rgba(18, 15, 36, 0.22);
+    text-align: center;
+    word-break: break-word;
+  }
+  .bubble-arrow {
+    width: 0; height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 7px solid #f7f8fc;
+    margin-top: -1px;
+  }
+
+  .pet-actor {
+    position: relative;
+    width: 168px;
+    height: 168px;
+    cursor: pointer;
+    will-change: transform;
+    transform-origin: 50% 95%;
+  }
+  .pet-actor img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    display: block;
+    filter: drop-shadow(0 5px 10px rgba(20, 14, 48, 0.22));
+  }
+  .zzz {
+    position: absolute;
+    top: 6px; right: 14px;
+    font-size: 14px; font-weight: 800;
+    color: #a78bfa;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Control Cards */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip-btn {
+    background: var(--bg-chip);
+    color: var(--text-main);
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-family: var(--font);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .chip-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .chip-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .corner-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .corner-grid .chip-btn {
+    text-align: center;
+    padding: 5px 4px;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .scale-slider {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 6px;
+    cursor: pointer;
+  }
+  .scale-val {
+    min-width: 42px;
+    text-align: right;
+    font-size: 12px;
+    font-weight: 700;
+    color: #c4b5fd;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .input-row { display: flex; gap: 6px; }
+  .ask-input {
+    flex: 1;
+    height: 32px;
+    border-radius: 9px;
+    border: 1px solid var(--border-soft);
+    background: var(--bg-main);
+    color: var(--text-main);
+    padding: 0 10px;
+    font-size: 12px;
+    font-family: var(--font);
+    outline: none;
+    user-select: text;
+  }
+  .ask-input:focus { border-color: var(--accent); }
+  .primary-btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: var(--font);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .primary-btn:hover { opacity: 0.92; }
+
+  .footer-links {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hint { font-size: 11px; color: var(--text-sub); }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="header">
+    <div class="brand">
+      <span class="star-badge">✦</span>
+      <span>Gemini 娘 · 反重力内置桌宠</span>
+    </div>
+    <div class="affinity-pill">摸头充能 <span id="petCount">0</span></div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="bubble-wrap" id="bubbleWrap">
+      <div class="bubble-box" id="bubbleText">桌面悬浮宠已随反重力自动就位✦</div>
+      <div class="bubble-arrow"></div>
+    </div>
+    <div class="pet-actor" id="petActor" title="点我摸头">
+      <img id="petImg" alt="Gemini 娘" />
+      <div class="zzz" id="zzzText">Zzz</div>
+    </div>
+  </div>
+
+  <!-- Desktop Pet Master Control -->
+  <div class="card">
+    <div class="card-title">
+      <span>🖥️ 桌面悬浮控制（随反重力自动启停）</span>
+    </div>
+    <div class="toggle-row">
+      <button class="chip-btn active" id="btnDesktopToggle">🟢 桌面悬浮：已开启</button>
+      <button class="chip-btn" id="btnPinToggle">🔓 固定位置：未锁定</button>
+      <button class="chip-btn active" id="btnTopmostToggle">📌 始终置顶</button>
+      <button class="chip-btn active" id="btnAutoWalkToggle">🚶 自动散步</button>
+      <button class="chip-btn" id="btnPomodoro">🍅 25分钟番茄钟</button>
+    </div>
+
+    <div class="card-title" style="margin-top:2px;">
+      <span>📍 一键固定停靠角落</span>
+    </div>
+    <div class="corner-grid" id="cornerBar">
+      <button class="chip-btn" data-corner="top-left">↖ 左上角</button>
+      <button class="chip-btn" data-corner="top-right">↗ 右上角</button>
+      <button class="chip-btn" data-corner="bottom-left">↙ 左下角</button>
+      <button class="chip-btn active" data-corner="bottom-right">↘ 右下角</button>
+    </div>
+
+    <div class="card-title" style="margin-top:2px;">
+      <span>📏 桌宠大小（无级缩放）</span>
+      <button class="chip-btn" id="btnResetScale" style="padding:2px 8px;font-size:11px;">重置 100%</button>
+    </div>
+    <div class="slider-row">
+      <input type="range" class="scale-slider" id="scaleSlider" min="40" max="200" step="1" value="100" />
+      <span class="scale-val" id="scaleValue">100%</span>
+    </div>
+
+    <div class="card-title" style="margin-top:2px;">
+      <span>🎭 同步动作</span>
+    </div>
+    <div class="toggle-row" id="moodBar">
+      <button class="chip-btn active" data-mood="idle">待机</button>
+      <button class="chip-btn" data-mood="happy">开心</button>
+      <button class="chip-btn" data-mood="yawn">打哈欠</button>
+      <button class="chip-btn" data-mood="sleep">睡觉</button>
+      <button class="chip-btn" data-mood="walk">散步</button>
+    </div>
+  </div>
+
+  <!-- Antigravity + Gemini Quick Assistant -->
+  <div class="card">
+    <div class="card-title">
+      <span>⚡ 反重力 & Gemini 快捷指令</span>
+    </div>
+    <div class="toggle-row" id="quickPrompts">
+      <button class="chip-btn" data-prompt="帮我总结一下当前工作区最近的改动和待办事项">📋 总结进度</button>
+      <button class="chip-btn" data-prompt="帮我检查当前代码有没有潜在 Bug 或可以优化的地方">🔍 检查 Bug</button>
+      <button class="chip-btn" data-prompt="给我几个清晰的下一步开发建议">💡 下一步建议</button>
+    </div>
+    <div class="input-row" id="chatRow">
+      <input class="ask-input" id="askInput" type="text" placeholder="让 Gemini 娘发指令给当前 Antigravity 对话…" />
+      <button class="primary-btn" id="sendBtn">发送</button>
+    </div>
+    <div class="footer-links">
+      <button class="chip-btn" id="openGeminiBtn">✨ 打开 Gemini 网页端</button>
+      <span class="hint" id="modeHint">桌面任意界面按 Alt+G 也可快捷提问</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const SPRITES = __SPRITES_JSON__;
+
+class McpAppBridge {
+  constructor() {
+    this._nextId = 1;
+    this._pending = new Map();
+    this.hostCapabilities = {};
+    this.hostContext = {};
+    this.onToolResult = null;
+    this.onHostContextChanged = null;
+
+    window.addEventListener("message", (ev) => {
+      const msg = ev.data;
+      if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
+      if (msg.id !== undefined && !msg.method) {
+        const p = this._pending.get(msg.id);
+        if (p) {
+          this._pending.delete(msg.id);
+          if (msg.error) p.reject(msg.error);
+          else p.resolve(msg.result);
+        }
+        return;
+      }
+      if (msg.id !== undefined && msg.method) {
+        if (msg.method === "ping") {
+          window.parent.postMessage({ jsonrpc: "2.0", id: msg.id, result: {} }, "*");
+        } else {
+          window.parent.postMessage({
+            jsonrpc: "2.0", id: msg.id,
+            error: { code: -32601, message: "Method not found" }
+          }, "*");
+        }
+        return;
+      }
+      if (msg.method === "ui/notifications/tool-result" && this.onToolResult) {
+        this.onToolResult(msg.params);
+      } else if (msg.method === "ui/notifications/host-context-changed" && this.onHostContextChanged) {
+        this.hostContext = Object.assign({}, this.hostContext, msg.params || {});
+        this.onHostContextChanged(this.hostContext);
+      }
+    });
+  }
+
+  request(method, params) {
+    return new Promise((resolve, reject) => {
+      const id = this._nextId++;
+      this._pending.set(id, { resolve, reject });
+      window.parent.postMessage({ jsonrpc: "2.0", id, method, params: params || {} }, "*");
+      setTimeout(() => {
+        if (this._pending.has(id)) {
+          this._pending.delete(id);
+          reject(new Error("timeout"));
+        }
+      }, 15000);
+    });
+  }
+
+  notify(method, params) {
+    window.parent.postMessage({ jsonrpc: "2.0", method, params: params || {} }, "*");
+  }
+
+  async connect() {
+    try {
+      const res = await this.request("ui/initialize", {
+        protocolVersion: "2026-01-26",
+        appInfo: { name: "gemini-pet", version: "2.0.0" },
+        appCapabilities: {}
+      });
+      this.hostCapabilities = (res && res.hostCapabilities) || {};
+      this.hostContext = (res && res.hostContext) || {};
+      this.notify("ui/notifications/initialized", {});
+      return res;
+    } catch {
+      return null;
+    }
+  }
+
+  callServerTool(name, args) {
+    return this.request("tools/call", { name, arguments: args || {} });
+  }
+  sendMessage(text) {
+    return this.request("ui/message", { role: "user", content: [{ type: "text", text }] });
+  }
+  openLink(url) {
+    return this.request("ui/open-link", { url });
+  }
+}
+
+function applyHostStyles(ctx) {
+  const vars = ctx && ctx.styles && ctx.styles.variables;
+  if (!vars) return;
+  const root = document.documentElement.style;
+  for (const [k, v] of Object.entries(vars)) {
+    if (typeof v === "string") root.setProperty(k, v);
+  }
+}
+
+const petActor = document.getElementById("petActor");
+const petImg = document.getElementById("petImg");
+const bubbleWrap = document.getElementById("bubbleWrap");
+const bubbleText = document.getElementById("bubbleText");
+const zzzText = document.getElementById("zzzText");
+const petCountEl = document.getElementById("petCount");
+const btnDesktopToggle = document.getElementById("btnDesktopToggle");
+const btnPinToggle = document.getElementById("btnPinToggle");
+const btnTopmostToggle = document.getElementById("btnTopmostToggle");
+const btnAutoWalkToggle = document.getElementById("btnAutoWalkToggle");
+const btnPomodoro = document.getElementById("btnPomodoro");
+const cornerBar = document.getElementById("cornerBar");
+const scaleSlider = document.getElementById("scaleSlider");
+const scaleValue = document.getElementById("scaleValue");
+const btnResetScale = document.getElementById("btnResetScale");
+const moodBar = document.getElementById("moodBar");
+const quickPrompts = document.getElementById("quickPrompts");
+const chatRow = document.getElementById("chatRow");
+const askInput = document.getElementById("askInput");
+const sendBtn = document.getElementById("sendBtn");
+const openGeminiBtn = document.getElementById("openGeminiBtn");
+const modeHint = document.getElementById("modeHint");
+
+let state = "idle";
+let petCount = 0;
+let animTime = 0;
+let stateElapsed = 0;
+let bubbleTimer = null;
+
+let ctrl = {
+  desktopPetEnabled: true,
+  pinPosition: false,
+  anchorPreset: "bottom-right",
+  scale: 1.0,
+  alwaysOnTop: true,
+  autoWalk: true
+};
+
+const bridge = new McpAppBridge();
+
+function showBubble(text, ms = 4500) {
+  bubbleText.textContent = text;
+  bubbleWrap.classList.add("show");
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => bubbleWrap.classList.remove("show"), ms);
+}
+
+function setMood(newMood, line) {
+  state = SPRITES[newMood] ? newMood : "idle";
+  stateElapsed = 0;
+  petImg.src = SPRITES[state] || SPRITES.idle;
+  for (const b of moodBar.querySelectorAll(".chip-btn")) {
+    b.classList.toggle("active", b.dataset.mood === state);
+  }
+  if (state !== "sleep") zzzText.style.opacity = "0";
+  if (line) showBubble(line);
+}
+
+function renderControlUI() {
+  btnDesktopToggle.classList.toggle("active", !!ctrl.desktopPetEnabled);
+  btnDesktopToggle.textContent = ctrl.desktopPetEnabled ? "🟢 桌面悬浮：已开启" : "⚪ 桌面悬浮：已隐藏";
+
+  btnPinToggle.classList.toggle("active", !!ctrl.pinPosition);
+  btnPinToggle.textContent = ctrl.pinPosition ? "🔒 固定位置：已锁定" : "🔓 固定位置：未锁定";
+
+  btnTopmostToggle.classList.toggle("active", !!ctrl.alwaysOnTop);
+  btnAutoWalkToggle.classList.toggle("active", !!ctrl.autoWalk);
+
+  for (const b of cornerBar.querySelectorAll(".chip-btn")) {
+    b.classList.toggle("active", b.dataset.corner === ctrl.anchorPreset);
+  }
+  const pct = Math.round((ctrl.scale || 1) * 100);
+  scaleSlider.value = String(Math.max(40, Math.min(200, pct)));
+  scaleValue.textContent = `${pct}%`;
+}
+
+function pushControl(patch) {
+  ctrl = Object.assign({}, ctrl, patch);
+  renderControlUI();
+  if (bridge.hostCapabilities && bridge.hostCapabilities.serverTools) {
+    bridge.callServerTool("app_control_desktop_pet", patch).catch(() => {});
+  }
+}
+
+let lastTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  animTime += dt;
+  stateElapsed += dt;
+
+  let sx = 1, sy = 1, rot = 0, ty = 0;
+  if (state === "idle") {
+    const b = Math.sin(animTime * 2.4);
+    sy = 1 + 0.016 * b;
+    sx = 1 - 0.009 * b;
+  } else if (state === "walk") {
+    const step = Math.sin(animTime * 7.6);
+    sy = 1 + 0.02 * Math.abs(step);
+    rot = step * 3.2;
+    ty = -Math.abs(step) * 6;
+  } else if (state === "yawn") {
+    const stretch = Math.sin(Math.min(1, stateElapsed / 1.4) * Math.PI);
+    sy = 1 + 0.03 * stretch;
+    sx = 1 - 0.012 * stretch;
+    if (stateElapsed > 4.2) setMood("sleep");
+  } else if (state === "sleep") {
+    const sb = Math.sin(animTime * 1.45);
+    sy = 1 + 0.018 * sb;
+    sx = 1 - 0.01 * sb;
+    ty = 4;
+    const cycle = (animTime * 0.45) % 1;
+    zzzText.style.opacity = String(Math.sin(cycle * Math.PI) * 0.92);
+    zzzText.style.transform = `translate(${Math.sin(cycle * Math.PI * 2) * 4}px, ${-cycle * 18}px)`;
+  } else if (state === "happy") {
+    const bounce = Math.abs(Math.sin(stateElapsed * 7.2)) * Math.exp(-stateElapsed * 1.15);
+    ty = -bounce * 14;
+    sy = 1 + bounce * 0.04;
+    sx = 1 - bounce * 0.025;
+    if (stateElapsed > 3.2) setMood("idle");
+  }
+
+  petActor.style.transform = `translateY(${ty.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+  requestAnimationFrame(loop);
+}
+
+petActor.addEventListener("click", () => {
+  petCount += 1;
+  petCountEl.textContent = String(petCount);
+  setMood("happy", "诶嘿~ 摸头充能成功！桌面上的我也同步开心起来啦✦");
+  if (bridge.hostCapabilities && bridge.hostCapabilities.serverTools) {
+    bridge.callServerTool("app_save_pet_state", { mood: "happy", petCount }).catch(() => {});
+  }
+  pushControl({ command: "mood", commandArg: "happy" });
+});
+
+btnDesktopToggle.addEventListener("click", () => {
+  const next = !ctrl.desktopPetEnabled;
+  pushControl({ desktopPetEnabled: next });
+  showBubble(next ? "桌面悬浮宠物已拉起✦" : "已暂时收起桌面悬浮宠物~");
+});
+
+btnPinToggle.addEventListener("click", () => {
+  const next = !ctrl.pinPosition;
+  pushControl({ pinPosition: next, command: "pin" });
+  showBubble(next ? "🔒 已锁定桌面位置，防误拖且不乱跑✦" : "🔓 已解锁，可以自由拖动桌宠啦~");
+});
+
+btnTopmostToggle.addEventListener("click", () => {
+  const next = !ctrl.alwaysOnTop;
+  pushControl({ alwaysOnTop: next });
+  showBubble(next ? "已开启桌面始终置顶📌" : "已取消始终置顶");
+});
+
+btnAutoWalkToggle.addEventListener("click", () => {
+  const next = !ctrl.autoWalk;
+  pushControl({ autoWalk: next });
+  showBubble(next ? "已允许桌宠偶尔散步🚶" : "已关闭自动散步，乖乖待在原地~");
+});
+
+btnPomodoro.addEventListener("click", () => {
+  pushControl({ command: "pomodoro" });
+  setMood("happy", "已向桌面宠发送番茄钟指令🍅");
+});
+
+cornerBar.addEventListener("click", (e) => {
+  const btn = e.target.closest(".chip-btn");
+  if (!btn) return;
+  const corner = btn.dataset.corner;
+  pushControl({ anchorPreset: corner, command: "snap", commandArg: corner });
+  showBubble(`已将桌面宠停靠到${btn.textContent.trim()}✦`);
+});
+
+let scaleSendTimer = null;
+function emitScale(pct, immediate) {
+  const clamped = Math.max(40, Math.min(200, Math.round(pct)));
+  scaleSlider.value = String(clamped);
+  scaleValue.textContent = `${clamped}%`;
+  const sc = Number((clamped / 100).toFixed(2));
+  clearTimeout(scaleSendTimer);
+  if (immediate) {
+    pushControl({ scale: sc });
+  } else {
+    scaleSendTimer = setTimeout(() => pushControl({ scale: sc }), 75);
+  }
+}
+
+scaleSlider.addEventListener("input", () => emitScale(parseInt(scaleSlider.value, 10), false));
+scaleSlider.addEventListener("change", () => {
+  const pct = parseInt(scaleSlider.value, 10);
+  emitScale(pct, true);
+  showBubble(`桌宠大小已调整为 ${pct}%✦`);
+});
+btnResetScale.addEventListener("click", () => {
+  emitScale(100, true);
+  showBubble("桌宠大小已恢复为 100%✦");
+});
+
+moodBar.addEventListener("click", (e) => {
+  const btn = e.target.closest(".chip-btn");
+  if (!btn) return;
+  const m = btn.dataset.mood;
+  setMood(m, m === "yawn" ? "好困……我先睡一会儿。" : "动作已同步到桌面悬浮宠✦");
+  pushControl({ command: "mood", commandArg: m });
+});
+
+async function sendToAntigravity(text) {
+  if (!text.trim()) return;
+  setMood("happy", "收到！已帮你发给当前 Antigravity 对话✦");
+  try {
+    await bridge.sendMessage(text.trim());
+  } catch {
+    showBubble("请在对话右侧辅助面板中打开我以发送对话指令~", 5000);
+  }
+}
+
+quickPrompts.addEventListener("click", (e) => {
+  const btn = e.target.closest(".chip-btn");
+  if (!btn) return;
+  sendToAntigravity(btn.dataset.prompt || "");
+});
+
+sendBtn.addEventListener("click", () => {
+  const t = askInput.value;
+  askInput.value = "";
+  sendToAntigravity(t);
+});
+
+askInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    const t = askInput.value;
+    askInput.value = "";
+    sendToAntigravity(t);
+  }
+});
+
+openGeminiBtn.addEventListener("click", () => {
+  setMood("happy", "正在帮你打开 Gemini 网页端~");
+  bridge.openLink("https://gemini.google.com/app").catch(() => {
+    window.open("https://gemini.google.com/app", "_blank");
+  });
+});
+
+bridge.onHostContextChanged = (ctx) => applyHostStyles(ctx);
+bridge.onToolResult = (res) => {
+  const sc = res && res.structuredContent;
+  if (!sc) return;
+  if (typeof sc.petCount === "number") {
+    petCount = sc.petCount;
+    petCountEl.textContent = String(petCount);
+  }
+  if (sc.control && typeof sc.control === "object") {
+    ctrl = Object.assign({}, ctrl, sc.control);
+    renderControlUI();
+  }
+  if (sc.mood) setMood(sc.mood, sc.message || undefined);
+  else if (sc.message) showBubble(sc.message);
+};
+
+renderControlUI();
+setMood("idle", "桌面悬浮宠已随反重力自动就位✦");
+requestAnimationFrame(loop);
+
+bridge.connect().then(() => {
+  applyHostStyles(bridge.hostContext);
+  const canMsg = !!(bridge.hostCapabilities && bridge.hostCapabilities.message);
+  if (!canMsg) {
+    quickPrompts.style.display = "none";
+    chatRow.style.display = "none";
+    modeHint.textContent = "在对话侧边栏打开我，还能直接向当前对话发指令哦~";
+  }
+});
+</script>
+</body>
+</html>

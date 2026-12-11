@@ -1,0 +1,37 @@
+{
+  "gemini-pet-live-status": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python hooks/report_state.py",
+        "timeout": 5
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python hooks/report_state.py",
+        "timeout": 5
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python hooks/report_state.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python hooks/report_state.py",
+        "timeout": 5
+      }
+    ]
+  }
+}

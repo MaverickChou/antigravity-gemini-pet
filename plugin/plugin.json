@@ -1,0 +1,12 @@
+{
+  "name": "gemini-pet",
+  "displayName": "Gemini 娘助手",
+  "version": "1.0.0",
+  "description": "内置在 Antigravity 中的 Q 版 Gemini 娘陪伴助手，支持侧边栏与全页视图、摸头互动、圆角台词气泡、一键向对话发指令及打开 Gemini。",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "把侧边栏里的 Gemini 娘叫出来陪我写代码",
+    "让 Gemini 娘开心一下并给我打个气",
+    "让 Gemini 娘打个哈欠去睡一会儿"
+  ]
+}
