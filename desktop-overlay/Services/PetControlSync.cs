@@ -33,6 +33,9 @@ public class PetControlSync : IDisposable
         string dir = Path.Combine(userProfile, ".gemini", "antigravity", "plugin_data", "gemini-pet");
         _controlPath = Path.Combine(dir, "pet_control.json");
 
+        // Record existing baseline so startup never replays stale commands or overwrites loaded settings
+        SeedBaseline();
+
         try
         {
             Directory.CreateDirectory(dir);
@@ -46,6 +49,28 @@ public class PetControlSync : IDisposable
             _watcher.EnableRaisingEvents = true;
         }
         catch { }
+    }
+
+    private void SeedBaseline()
+    {
+        try
+        {
+            if (!File.Exists(_controlPath)) return;
+            var payload = JsonSerializer.Deserialize<PetControlPayload>(File.ReadAllText(_controlPath),
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (payload != null)
+            {
+                _lastUpdatedAt = payload.UpdatedAt;
+                _lastCommandId = payload.CommandId;
+            }
+        }
+        catch { }
+    }
+
+    public void SuppressTimestamp(double ts)
+    {
+        if (ts > _lastUpdatedAt)
+            _lastUpdatedAt = ts;
     }
 
     public void Poll()
@@ -69,7 +94,7 @@ public class PetControlSync : IDisposable
             });
             if (payload == null) return;
 
-            bool hasNewUpdate = payload.UpdatedAt > _lastUpdatedAt;
+            bool hasNewUpdate = payload.UpdatedAt > _lastUpdatedAt + 0.0005;
             bool hasNewCmd = payload.CommandId > _lastCommandId;
             if (!hasNewUpdate && !hasNewCmd) return;
 

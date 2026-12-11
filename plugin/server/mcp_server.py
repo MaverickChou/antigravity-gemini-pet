@@ -74,7 +74,21 @@ def save_state(data_dir: Path, updates: dict) -> dict:
 
 
 def load_control(data_dir: Path) -> dict:
-    return load_json_file(data_dir / "pet_control.json", DEFAULT_CONTROL)
+    ctrl = load_json_file(data_dir / "pet_control.json", DEFAULT_CONTROL)
+    cfg = load_json_file(data_dir / "pet_config.json", {})
+    # If pet_config.json (updated from desktop right-click menu) is newer, merge it
+    if isinstance(cfg, dict) and float(cfg.get("UpdatedAt", 0) or 0) > float(ctrl.get("updatedAt", 0) or 0):
+        for dst_k, src_k in (
+            ("pinPosition", "PinPosition"),
+            ("anchorPreset", "AnchorPreset"),
+            ("scale", "Scale"),
+            ("alwaysOnTop", "AlwaysOnTop"),
+            ("autoWalk", "AutoWalk"),
+        ):
+            if src_k in cfg:
+                ctrl[dst_k] = cfg[src_k]
+        ctrl["updatedAt"] = float(cfg.get("UpdatedAt", 0) or 0)
+    return ctrl
 
 
 def ensure_desktop_pet_running() -> bool:

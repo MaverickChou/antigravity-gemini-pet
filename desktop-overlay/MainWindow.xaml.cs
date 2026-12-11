@@ -155,7 +155,6 @@ public partial class MainWindow : Window
         {
             PositionWindowInitially();
             RegisterGlobalHotkey();
-            _controlSync.Poll();
             SetState(PetState.Happy);
             ShowBubble("反重力已启动！Gemini 娘已就位陪你工作✦", 5.5);
         };
@@ -258,7 +257,7 @@ public partial class MainWindow : Window
             {
                 _config.Left = Left;
                 _config.Top = Top;
-                _config.Save();
+                _config.Save(syncToControlFile: false);
             }
 
             if (!string.IsNullOrWhiteSpace(ctrl.Command))
@@ -978,6 +977,7 @@ public partial class MainWindow : Window
             _config.Left = Left;
             _config.Top = Top;
             _config.Save();
+            _controlSync.SuppressTimestamp(_config.UpdatedAt);
             ShowBubble(_config.PinPosition ? "🔒 已固定在当前位置！" : "🔓 已解锁，可以自由拖动我啦~", 3.8);
         };
         menu.Items.Add(_miPinPosition);
@@ -1052,6 +1052,7 @@ public partial class MainWindow : Window
         {
             _config.AutoWalk = _miAutoWalk.IsChecked;
             _config.Save();
+            _controlSync.SuppressTimestamp(_config.UpdatedAt);
         };
         menu.Items.Add(_miAutoWalk);
 
@@ -1061,6 +1062,7 @@ public partial class MainWindow : Window
             _config.AlwaysOnTop = _miTopmost.IsChecked;
             Topmost = _config.AlwaysOnTop;
             _config.Save();
+            _controlSync.SuppressTimestamp(_config.UpdatedAt);
         };
         menu.Items.Add(_miTopmost);
 
